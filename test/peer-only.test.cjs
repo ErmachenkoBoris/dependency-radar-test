@@ -17,8 +17,17 @@ test("peer-only is determined across all manifests of a fully scanned project", 
   const run = {number:"1",scope,dependencies:["ui"],artifact:"projects.md"}
   const md = runSummary(run, results, packages)
   assert.match(md, /#### Только в `peerDependencies`/)
-  assert.match(md, /\| `\^0` \| 1 \| 50% \|/)
-  assert.match(md, /\| `\*` \(любой мажор\) \| 1 \| 50% \|/)
+  assert.match(md, /\| `\^0` \| 0\.0\.0 \| 1 \| 50% \|/)
+  assert.match(md, /\| `\*` \(любой мажор\) \| Не задана \| 1 \| 50% \|/)
   const mixed = results.slice(2)
   assert.doesNotMatch(runSummary(run, mixed, aggregate(["ui"], mixed)), /#### Только в/)
+})
+
+test("нижняя граница peer-диапазона", () => {
+  const { minimumPeerVersion } = require("../dist/report/peer-version")
+  for (const [range, minimum] of [
+    ["^18.2.0", "18.2.0"], ["~3.1", "3.1.0"], [">=11 <14", "11.0.0"], [">18.2.0", "18.2.1"],
+    ["^20 || ^18", "18.0.0"], ["18.2.3", "18.2.3"], ["*", "Не задана"], ["<4", "Не задана"],
+    [">=0.0.0-beta.2", "0.0.0-beta.2"], [">0.0.0-beta.2", "0.0.0-beta.2.0"], ["latest", "Не определена"], [">=3 <2", "Нет допустимой версии"]
+  ]) assert.equal(minimumPeerVersion(range), minimum, range)
 })

@@ -1,3 +1,4 @@
+import { minimumPeerVersion } from "./peer-version"
 import { Result } from "../scan/scan"
 import { PackageReport } from "./aggregate"
 
@@ -30,18 +31,17 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
   const total = results.length
   const partial = results.filter(r => r.errors.length).length
   const lines = [
-    "# Какие версии npm-пакетов используют проекты?", "",
-    "Dependency Radar проверяет объявления в `package.json`, чтобы найти проекты для обновления.", "",
+    "# Версии зависимостей в проектах", "",
     "## Параметры запуска", "",
     "| Параметр | Значение |", "|---|---|",
     "| Группы и подгруппы | " + labels(run.scope.groups) + " |",
     "| Отдельные проекты | " + labels(run.scope.projects) + " |",
     "| Исключённые группы | " + labels(run.scope.excludedGroups) + " |",
     "| Исключённые проекты | " + labels(run.scope.excludedProjects) + " |",
-    "| Искомые пакеты | " + labels(run.dependencies) + " |", "",
-    "## В каких проектах нашли пакеты", "",
-    "Проектов для проверки — **" + total + "** после исключений. В эту выборку входят и проекты без искомого пакета.", "",
-    "| Пакет | Проектов с объявлением | Доля от всех выбранных (из " + total + ") |", "|---|---:|---:|"
+    "| Искомые зависимости | " + labels(run.dependencies) + " |", "",
+    "## Сколько проектов используют каждую зависимость", "",
+    "Всего проектов — **" + total + "**.", "",
+    "| Зависимость | Проектов с зависимостью | Доля от всех выбранных (из " + total + ") |", "|---|---:|---:|"
   ]
   for (const pkg of packages) {
     lines.push("| " + labels([pkg.name]) + " | " + pkg.found.size + " | " + share(pkg.found.size, total) + " |")
@@ -49,7 +49,7 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
   if (!total) lines.push("", "После применения фильтров доступных активных проектов нет.")
   if (partial) lines.push("", "**Неполные данные.** Ошибки чтения в " + partial + " из " + total + " проектов. Учтены только прочитанные объявления.")
   lines.push("", "## Распределение по мажорам", "",
-    "Доля мажора считается среди всех проектов, где найден пакет в любой секции, включая `peerDependencies`. Мажор берётся из `dependencies`, " +
+    "Доля мажора считается среди всех проектов, где найдена зависимость в любой секции, включая `peerDependencies`. Мажор берётся из `dependencies`, " +
     "`devDependencies` или `optionalDependencies`. В монорепозитории могут встретиться сразу несколько мажоров.")
   for (const pkg of packages) {
     lines.push("", "### " + labels([pkg.name]), "")
@@ -58,7 +58,7 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
       continue
     }
     if (pkg.majors.size) {
-      lines.push("| Мажор | Проектов | Доля среди проектов с пакетом (из " + pkg.found.size + ") |", "|---:|---:|---:|")
+      lines.push("| Мажор | Проектов | Доля среди проектов с зависимостью (из " + pkg.found.size + ") |", "|---:|---:|---:|")
       for (const [major, ids] of [...pkg.majors].sort(([a, x], [b, y]) => y.size - x.size || b - a)) {
         lines.push("| " + major + " | " + ids.size + " | " + share(ids.size, pkg.found.size) + " |")
       }
@@ -68,14 +68,14 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
     if (pkg.unknown.size) lines.push("", "Проектов с неоднозначной версией в основных секциях: " + pkg.unknown.size + ".")
     if (pkg.peerOnlyCount) {
       lines.push("", "#### Только в `peerDependencies`", "",
-        "Проектов с пакетом — **" + pkg.found.size + "**. Из них **" + pkg.peerOnlyCount +
+        "Проектов с зависимостью — **" + pkg.found.size + "**. Из них **" + pkg.peerOnlyCount +
         "** объявляют его исключительно как peer во всех манифестах. Учитываются полностью проверенные проекты.", "",
-        "| Запись в peerDependencies | Проектов с таким требованием | Доля среди проектов только с peer (из " + pkg.peerOnlyCount + ") |",
-        "|---|---:|---:|")
+        "| Требование из package.json | Минимальная версия | Проектов с таким требованием | Доля среди проектов только с peer (из " + pkg.peerOnlyCount + ") |",
+        "|---|---|---:|---:|")
       const rows = [...pkg.peerRequirements].sort(([a, x], [b, y]) => y - x || a.localeCompare(b, "en"))
       for (const [spec, count] of rows) {
         const label = spec === "*" ? "`*` (любой мажор)" : "`" + spec.replace(/\|/g, "\\|") + "`"
-        lines.push("| " + label + " | " + count + " | " + share(count, pkg.peerOnlyCount) + " |")
+        lines.push("| " + label + " | " + minimumPeerVersion(spec) + " | " + count + " | " + share(count, pkg.peerOnlyCount) + " |")
       }
     }
   }

@@ -18,8 +18,9 @@ declare module "semver" {
   interface Version { version: string; major: number; prerelease: unknown[] }
   export class Range {
     constructor(spec: string)
-    set: { value: string; semver: Version }[][]
+    set: { value: string; operator: string; semver: Version }[][]
   }
+  export function compare(a: string, b: string): number
   export function minVersion(spec: string): Version | null
   export function satisfies(value: string, spec: string): boolean
 }
