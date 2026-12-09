@@ -5,7 +5,7 @@ const { runSummary } = require("./.build/src/report/run")
 const { selection, selectProjects } = require("./.build/testing/github/selection")
 
 test("разные знаменатели, порядок и повторные объявления", () => {
-  const hit = (name, major, section = "dependencies") => ({ name, major, section })
+  const hit = (name, major, section = "dependencies") => ({ name, major, section, spec: major === null ? "*" : String(major) })
   const results = [
     [hit("z", 1), hit("z", 1), hit("z", 2), hit("a", null, "peerDependencies")],
     [hit("z", 1)], [hit("z", null)], []

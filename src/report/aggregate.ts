@@ -9,21 +9,21 @@ export interface PackageReport {
   unknown: Set<number>
   peers: Set<number>
   peerOnlyCount: number
-  peerOnlyMajors: Map<number | null, number>
+  peerRequirements: Map<string, number>
   absent: number
 }
 
 export function aggregate(names: string[], results: Result[]) {
   const packages = names.map((name): PackageReport => ({
     name, found: new Set(), majors: new Map(), entries: [], unknown: new Set(), peers: new Set(),
-    peerOnlyCount: 0, peerOnlyMajors: new Map(), absent: 0
+    peerOnlyCount: 0, peerRequirements: new Map(), absent: 0
   }))
   const byName = new Map(packages.map(p => [p.name, p]))
   for (const result of results) {
     const id = result.project.id
     const declared = new Set<string>()
     const regular = new Set<string>()
-    const peerMajors = new Map<string, Set<number | null>>()
+    const requirements = new Map<string, Set<string>>()
     for (const hit of result.hits) {
       const pkg = byName.get(hit.name)!
       declared.add(hit.name)
@@ -31,9 +31,9 @@ export function aggregate(names: string[], results: Result[]) {
       pkg.entries.push({ result, hit })
       if (hit.section === "peerDependencies") {
         pkg.peers.add(id)
-        const majors = peerMajors.get(hit.name) ?? new Set<number | null>()
-        majors.add(hit.major)
-        peerMajors.set(hit.name, majors)
+        const specs = requirements.get(hit.name) ?? new Set<string>()
+        specs.add(hit.spec.length <= 256 && /^[a-z0-9.*+~^<>=|_ -]+$/i.test(hit.spec) ? hit.spec : "см. манифест")
+        requirements.set(hit.name, specs)
         continue
       }
       regular.add(hit.name)
@@ -46,11 +46,11 @@ export function aggregate(names: string[], results: Result[]) {
       }
     }
     if (!result.errors.length) {
-      for (const [name, majors] of peerMajors) {
+      for (const [name, specs] of requirements) {
         if (regular.has(name)) continue
         const pkg = byName.get(name)!
         pkg.peerOnlyCount++
-        for (const major of majors) pkg.peerOnlyMajors.set(major, (pkg.peerOnlyMajors.get(major) ?? 0) + 1)
+        for (const spec of specs) pkg.peerRequirements.set(spec, (pkg.peerRequirements.get(spec) ?? 0) + 1)
       }
       for (const pkg of packages) if (!declared.has(pkg.name)) pkg.absent++
     }
