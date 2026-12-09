@@ -3,16 +3,16 @@ on:
   workflow_dispatch:
     inputs:
       owner:
-        description: Владельцы через запятую (если оба поля пусты, используется владелец этого репозитория)
+        description: Ссылки на группы через запятую (необязательно)
         required: false
       projects:
-        description: Репозитории через запятую в формате владелец/репозиторий
+        description: Ссылки на проекты через запятую
         required: false
       exclude_owners:
-        description: Каких владельцев исключить (через запятую)
+        description: Ссылки на группы, которые нужно исключить
         required: false
       exclude_projects:
-        description: Какие репозитории исключить (владелец/репозиторий через запятую)
+        description: Ссылки на проекты, которые нужно исключить
         required: false
       dependencies:
         description: Имена npm-зависимостей через запятую
