@@ -33,9 +33,9 @@ async function githubGet<T>(url: string): Promise<T> {
         continue
       }
     }
-    const quota = remaining === null ? "" : ", remaining=" + remaining
-    const resetTime = remaining === "0" && reset > 0 ? ", reset=" + new Date(reset).toISOString() : ""
-    throw new Error("GitHub repositories: HTTP " + response.status + " — " + reason + quota + resetTime)
+    const quota = remaining === null ? "" : ", осталось запросов: " + remaining
+    const resetTime = remaining === "0" && reset > 0 ? ", лимит обновится: " + new Date(reset).toISOString() : ""
+    throw new Error("Ошибка GitHub при чтении " + new URL(url).pathname + " (HTTP " + response.status + ")" + " — " + reason + quota + resetTime)
   }
 }
 

@@ -3,19 +3,19 @@ on:
   workflow_dispatch:
     inputs:
       owner:
-        description: Public owners, comma-separated (default is this owner if no repositories are given)
+        description: Владельцы через запятую (если оба поля пусты, используется владелец этого репозитория)
         required: false
       projects:
-        description: Repositories, comma-separated owner/repo paths
+        description: Репозитории через запятую в формате владелец/репозиторий
         required: false
       exclude_owners:
-        description: Exclude owners, comma-separated
+        description: Каких владельцев исключить (через запятую)
         required: false
       exclude_projects:
-        description: Exclude repositories, comma-separated owner/repo paths
+        description: Какие репозитории исключить (владелец/репозиторий через запятую)
         required: false
       dependencies:
-        description: Comma-separated npm package names
+        description: Имена npm-зависимостей через запятую
         required: true
         default: '@angular/core,typescript,react'
 
@@ -24,6 +24,7 @@ permissions:
 
 jobs:
   dry-run:
+    name: Проверка зависимостей
     runs-on: ubuntu-latest
     outputs:
       artifact_url: ${{ steps.upload.outputs.artifact-url }}
@@ -35,21 +36,29 @@ jobs:
       RADAR_EXCLUDE_PROJECTS: ${{ inputs.exclude_projects }}
       DEPENDENCIES: ${{ inputs.dependencies }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Получить исходный код
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - name: Настроить Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm ci --no-audit --no-fund
-      - run: npm run build && npm test
-      - run: ./node_modules/.bin/tsc -p testing/github
-      - run: node --test testing/github/report.test.cjs
-      - id: scan
+      - name: Установить зависимости
+        run: npm ci --no-audit --no-fund
+      - name: Собрать утилиту и проверить ядро
+        run: npm run build && npm test
+      - name: Собрать модуль GitHub
+        run: ./node_modules/.bin/tsc -p testing/github
+      - name: Проверить выбор репозиториев и отчёт
+        run: node --test testing/github/report.test.cjs
+      - name: Проверить зависимости в репозиториях
+        id: scan
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node testing/github/.build/testing/github/run.js
-      - id: upload
+      - name: Сохранить отчёт в артефактах
+        id: upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -59,24 +68,25 @@ jobs:
           retention-days: 14
 
   publish-wiki:
+    name: Публикация отчёта
     needs: dry-run
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - name: Check out the wiki
+      - name: Получить страницы Wiki
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository }}.wiki
           ref: master
           path: wiki
-      - name: Download this run's report
+      - name: Скачать отчёт прогона
         uses: actions/download-artifact@v4
         with:
           name: dependency-radar-github
           path: report
-      - name: Publish the summary
+      - name: Опубликовать сводку
         working-directory: wiki
         env:
           ARTIFACT_URL: ${{ needs.dry-run.outputs.artifact_url }}
@@ -106,7 +116,7 @@ jobs:
             fi
             git add -- "$page_file" Radar-Runs.md Home.md
             if git diff --cached --quiet; then break; fi
-            git commit -m "Publish Dependency Radar run #$GITHUB_RUN_NUMBER"
+            git commit -m "Опубликовать отчёт №$GITHUB_RUN_NUMBER"
             if git push origin HEAD:master; then break; fi
             if [[ "$attempt" == 3 ]]; then exit 1; fi
             sleep "$attempt"

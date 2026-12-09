@@ -35,3 +35,10 @@ test("объединение владельцев и репозиториев и
   assert.equal(calls.length, 2)
   assert.deepEqual(selection({ RADAR_PROJECTS: "a/one", GITHUB_REPOSITORY_OWNER: "other" }).groups, [])
 })
+
+test("явно указанный репозиторий того же владельца проверяется даже при отсутствии в списке", async t => {
+  t.mock.method(global, "fetch", async url => url.includes("/users/") ?
+    { ok: true, json: async () => [] } :
+    { ok: false, status: 404, headers: new Headers(), json: async () => ({ message: "Not Found" }) })
+  await assert.rejects(selectProjects(selection({ GITHUB_OWNER: "a", RADAR_PROJECTS: "a/missing" })), /\/repos\/a\/missing.*404/)
+})

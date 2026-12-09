@@ -34,6 +34,7 @@ declare module "yargs" {
     handler(args: U): Promise<void>
   }
   interface Cli {
+    locale(language: string): Cli
     command<U>(cmd: CommandModule<{}, U>): Cli
     demandCommand(min: number): Cli
     strict(): Cli

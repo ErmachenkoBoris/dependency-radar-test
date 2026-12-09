@@ -1,3 +1,4 @@
+import { visibleSpec } from "./spec"
 import { Hit, Result } from "../scan/scan"
 
 export interface Entry { hit: Hit; result: Result }
@@ -32,7 +33,7 @@ export function aggregate(names: string[], results: Result[]) {
       if (hit.section === "peerDependencies") {
         pkg.peers.add(id)
         const specs = requirements.get(hit.name) ?? new Set<string>()
-        specs.add(hit.spec.length <= 256 && /^[a-z0-9.*+~^<>=|_ -]+$/i.test(hit.spec) ? hit.spec : "см. манифест")
+        specs.add(visibleSpec(hit.spec) ?? "см. манифест")
         requirements.set(hit.name, specs)
         continue
       }

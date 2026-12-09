@@ -1,9 +1,9 @@
+import { visibleSpec } from "./spec"
 import { Entry, PackageReport } from "./aggregate"
 
 function declaration({ hit }: Entry) {
-  // URLs, file paths and other opaque specs may contain credentials.
-  const safe = hit.spec.length <= 256 && /^(?:(?:catalog|workspace):)?[a-z0-9.*+~^<>=|_ -]*$/i.test(hit.spec)
-  const label = safe && hit.spec ? "`" + hit.spec + "`" : "запись в манифесте"
+  const spec = visibleSpec(hit.spec)
+  const label = spec ? "`" + spec + "`" : "запись в манифесте"
   return "[" + label + "](<" + hit.fileUrl + ">)"
 }
 

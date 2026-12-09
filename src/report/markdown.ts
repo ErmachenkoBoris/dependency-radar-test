@@ -1,3 +1,4 @@
+import { visibleSpec } from "./spec"
 import { Result } from "../scan/scan"
 import { PackageReport } from "./aggregate"
 
@@ -48,7 +49,7 @@ export function details(scope: string, results: Result[], packages: PackageRepor
       const file = hit.fileUrl
       const projectLink = "[" + code(p.fullName) + "](<" + p.webUrl + ">)"
       const fileLink = "[" + code(hit.path) + "](<" + file + ">)"
-      lines.push("| " + [hit.major ?? "—", projectLink, fileLink, hit.section, code(hit.spec)].join(" | ") + " |")
+      lines.push("| " + [hit.major ?? "—", projectLink, fileLink, hit.section, code(visibleSpec(hit.spec) ?? "ссылка или путь — см. манифест")].join(" | ") + " |")
     }
   }
   const failed = results.filter(r => r.errors.length)

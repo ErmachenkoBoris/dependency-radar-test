@@ -6,7 +6,7 @@ function selectors(value: string | undefined, repo = false) {
   if (!value?.trim()) return []
   const parts = value.split(",").map(item => item.trim().toLowerCase())
   const pattern = repo ? /^[a-z0-9-]+\/[a-z0-9_.-]+$/ : /^[a-z0-9-]+$/
-  if (parts.some(s => !pattern.test(s) || /\/(?:\.|\.\.)$/.test(s))) throw new Error("Проверьте имена владельцев и пути owner/repo")
+  if (parts.some(s => !pattern.test(s) || /\/(?:\.|\.\.)$/.test(s))) throw new Error("Проверьте имена владельцев и пути в формате владелец/репозиторий")
   return [...new Set(parts)]
 }
 
@@ -30,8 +30,9 @@ export async function selectProjects(scope: Scope) {
       if (allowed(repo.fullName.toLowerCase())) repos.set(repo.id, repo)
     }
   }
+  const listed = new Set([...repos.values()].map(repo => repo.fullName.toLowerCase()))
   for (const path of scope.projects) {
-    if (!allowed(path) || scope.groups.includes(path.split("/")[0])) continue
+    if (!allowed(path) || listed.has(path)) continue
     const repo = await publicProject(path)
     if (repo && allowed(repo.fullName.toLowerCase())) repos.set(repo.id, repo)
   }

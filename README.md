@@ -2,7 +2,7 @@
 
 [▶ Открыть запуск с параметрами по умолчанию](https://github.com/ErmachenkoBoris/dependency-radar-test/actions/workflows/dependency-radar-dry-run.yml)
 
-Откройте **Run workflow**. По умолчанию радар проверит публичные активные репозитории владельца и зависимости `@angular/core,typescript,react`. Параметры можно поменять перед запуском. [История прогонов](https://github.com/ErmachenkoBoris/dependency-radar-test/wiki/Radar-Runs)
+Откройте форму запуска кнопкой **Run workflow**. По умолчанию радар проверит публичные активные репозитории владельца и зависимости `@angular/core,typescript,react`. Параметры можно поменять перед запуском. [История прогонов](https://github.com/ErmachenkoBoris/dependency-radar-test/wiki/Radar-Runs)
 
 Заполняйте списки через запятую. В `owner` укажите публичные аккаунты или организации, в `projects` — отдельные пути вида `owner/repo`. Можно заполнить оба поля. Если оба пусты, радар возьмёт владельца текущего репозитория. `exclude_owners` и `exclude_projects` имеют приоритет. В `dependencies` укажите точные npm-имена, например `axios,@angular/core,typescript`.
 
