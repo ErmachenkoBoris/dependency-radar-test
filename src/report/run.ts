@@ -8,6 +8,7 @@ export interface Scope {
   projects: string[]
   excludedGroups: string[]
   excludedProjects: string[]
+  projectLinks?: Record<string, string>
 }
 
 export interface RunInfo {
@@ -23,9 +24,14 @@ function share(count: number, total: number) {
   return total ? percentFormat.format(100 * count / total) + "%" : "—"
 }
 
-function labels(values: string[]) {
+function labels(values: string[], links?: Record<string, string>) {
   // Selectors and package names are validated identifiers, paths or numeric IDs.
-  return values.length ? values.map(value => "`" + value + "`").join(", ") : "—"
+  if (!values.length) return "—"
+  return values.map(value => {
+    const label = "`" + value + "`"
+    const url = links?.[value]
+    return url ? "[" + label + "](<" + url + ">)" : label
+  }).join(", ")
 }
 
 export function runSummary(run: RunInfo, results: Result[], packages: PackageReport[]) {
@@ -38,9 +44,9 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
     "## ⚙️ Параметры запуска", "",
     "| Параметр | Значение |", "|---|---|",
     "| Группы и подгруппы | " + labels(run.scope.groups) + " |",
-    "| Отдельные проекты | " + labels(run.scope.projects) + " |",
+    "| Отдельные проекты | " + labels(run.scope.projects, run.scope.projectLinks) + " |",
     "| Исключённые группы | " + labels(run.scope.excludedGroups) + " |",
-    "| Исключённые проекты | " + labels(run.scope.excludedProjects) + " |",
+    "| Исключённые проекты | " + labels(run.scope.excludedProjects, run.scope.projectLinks) + " |",
     "| Искомые зависимости | " + labels(run.dependencies) + " |", "",
     "## 📊 Сколько проектов используют каждую зависимость", "",
     "Всего проектов — **" + total + "**.", "",

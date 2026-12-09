@@ -21,7 +21,9 @@ async function main() {
     const packages = aggregate(names, results)
     const runUrl = process.env.GITHUB_ACTIONS ? required("GITHUB_SERVER_URL") + "/" +
       required("GITHUB_REPOSITORY") + "/actions/runs/" + required("GITHUB_RUN_ID") : undefined
-    const markdown = runSummary({ scope, number: process.env.GITHUB_RUN_NUMBER || "",
+    const projectLinks = Object.fromEntries([...scope.projects, ...scope.excludedProjects]
+      .map(path => [path, "https://github.com/" + path]))
+    const markdown = runSummary({ scope: { ...scope, projectLinks }, number: process.env.GITHUB_RUN_NUMBER || "",
       dependencies: names, artifact: "projects.md", url: runUrl }, results, packages)
     mkdirSync("testing/github/report", { recursive: true })
     writeFileSync("testing/github/report/summary.md", markdown)
