@@ -84,7 +84,7 @@ jobs:
           set -euo pipefail
           test -n "$ARTIFACT_URL"
           [[ "$GITHUB_RUN_NUMBER" =~ ^[0-9]+$ ]]
-          page="Radar-Run-$GITHUB_RUN_NUMBER"
+          page="Dependency-Radar-·-Прогон-$GITHUB_RUN_NUMBER"
           page_file="Radar-Runs/$page.md"
           wiki_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki"
           git config user.name 'github-actions[bot]'
@@ -97,8 +97,8 @@ jobs:
             {
               echo '# Dependency Radar · История прогонов'
               echo
-              for n in $(find Radar-Runs -maxdepth 1 -name 'Radar-Run-*.md' -printf '%f\n' | sed -n 's/^Radar-Run-\([0-9]*\)\.md$/\1/p' | sort -rn); do
-                echo "- [Прогон №$n]($wiki_url/Radar-Run-$n)"
+              for n in $(find Radar-Runs -maxdepth 1 -name 'Dependency-Radar-·-Прогон-*.md' -printf '%f\n' | sed -n 's/^Dependency-Radar-·-Прогон-\([0-9]*\)\.md$/\1/p' | sort -rn); do
+                echo "- [Прогон №$n]($wiki_url/Dependency-Radar-·-Прогон-$n)"
               done
             } > Radar-Runs.md
             if ! grep -Fq "$wiki_url/Radar-Runs)" Home.md; then
