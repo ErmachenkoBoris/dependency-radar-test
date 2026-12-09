@@ -3,9 +3,17 @@ on:
   workflow_dispatch:
     inputs:
       owner:
-        description: Public GitHub account
-        required: true
-        default: ErmachenkoBoris
+        description: Public owners, comma-separated (default is this owner if no repositories are given)
+        required: false
+      projects:
+        description: Repositories, comma-separated owner/repo paths
+        required: false
+      exclude_owners:
+        description: Exclude owners, comma-separated
+        required: false
+      exclude_projects:
+        description: Exclude repositories, comma-separated owner/repo paths
+        required: false
       dependencies:
         description: Comma-separated npm package names
         required: true
@@ -18,11 +26,13 @@ jobs:
   dry-run:
     runs-on: ubuntu-latest
     outputs:
-      page: ${{ steps.scan.outputs.page }}
       artifact_url: ${{ steps.upload.outputs.artifact-url }}
     timeout-minutes: 45
     env:
       GITHUB_OWNER: ${{ inputs.owner }}
+      RADAR_PROJECTS: ${{ inputs.projects }}
+      RADAR_EXCLUDE_OWNERS: ${{ inputs.exclude_owners }}
+      RADAR_EXCLUDE_PROJECTS: ${{ inputs.exclude_projects }}
       DEPENDENCIES: ${{ inputs.dependencies }}
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +44,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build && npm test
       - run: ./node_modules/.bin/tsc -p testing/github
+      - run: node --test testing/github/report.test.cjs
       - id: scan
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -68,34 +79,37 @@ jobs:
       - name: Publish the summary
         working-directory: wiki
         env:
-          PAGE: ${{ needs.dry-run.outputs.page }}
           ARTIFACT_URL: ${{ needs.dry-run.outputs.artifact_url }}
         run: |
           set -euo pipefail
-          [[ "$PAGE" =~ ^Radar-[a-z0-9-]+-[0-9a-f]{12}$ ]]
           test -n "$ARTIFACT_URL"
-          page_file="$PAGE.md"
-          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          [[ "$GITHUB_RUN_NUMBER" =~ ^[0-9]+$ ]]
+          page="Radar-Run-$GITHUB_RUN_NUMBER"
+          page_file="Radar-Runs/$page.md"
+          wiki_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for attempt in 1 2 3; do
             git fetch --depth=1 origin master
             git checkout --detach FETCH_HEAD
-            previous=0
-            if [[ -f "$page_file" ]]; then
-              previous=$(sed -n 's/^<!-- radar-run=\([0-9]*\) -->$/\1/p' "$page_file")
-            fi
-            if (( previous > GITHUB_RUN_ID )); then
-              echo 'A newer report is already published.'
-              exit 0
-            fi
+            mkdir -p Radar-Runs
             sed "s|(projects.md)$|($ARTIFACT_URL)|" ../report/summary.md > "$page_file"
-            printf '\n[Запуск GitHub Actions](%s)\n\n<!-- radar-run=%s -->\n' "$run_url" "$GITHUB_RUN_ID" >> "$page_file"
-            git add -- "$page_file"
+            {
+              echo '# Dependency Radar · История прогонов'
+              echo
+              for n in $(find Radar-Runs -maxdepth 1 -name 'Radar-Run-*.md' -printf '%f\n' | sed -n 's/^Radar-Run-\([0-9]*\)\.md$/\1/p' | sort -rn); do
+                echo "- [Прогон №$n]($wiki_url/Radar-Run-$n)"
+              done
+            } > Radar-Runs.md
+            if ! grep -Fq "$wiki_url/Radar-Runs)" Home.md; then
+              printf '\n\n[Все прогоны Dependency Radar](%s/Radar-Runs)\n' "$wiki_url" >> Home.md
+            fi
+            git add -- "$page_file" Radar-Runs.md Home.md
             if git diff --cached --quiet; then break; fi
-            git commit -m "Update $PAGE from run $GITHUB_RUN_ID"
+            git commit -m "Publish Dependency Radar run #$GITHUB_RUN_NUMBER"
             if git push origin HEAD:master; then break; fi
             if [[ "$attempt" == 3 ]]; then exit 1; fi
             sleep "$attempt"
           done
-          echo "[Открыть сводку в Wiki]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki/$PAGE)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Wiki · Прогон №$GITHUB_RUN_NUMBER: $wiki_url/$page"
+          echo "[Wiki · Прогон №$GITHUB_RUN_NUMBER]($wiki_url/$page)" >> "$GITHUB_STEP_SUMMARY"

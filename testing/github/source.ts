@@ -10,7 +10,7 @@ interface PublicRepo {
   default_branch: string
 }
 
-async function repositoryPage(url: string): Promise<PublicRepo[]> {
+async function githubGet<T>(url: string): Promise<T> {
   const headers: Record<string, string> = { "User-Agent": "dependency-radar-dry-run" }
   if (process.env.GITHUB_TOKEN) headers.Authorization = "Bearer " + process.env.GITHUB_TOKEN
 
@@ -39,16 +39,25 @@ async function repositoryPage(url: string): Promise<PublicRepo[]> {
   }
 }
 
+function repository(repo: PublicRepo): Repository {
+  return { id: repo.id, fullName: repo.full_name, defaultBranch: repo.default_branch,
+    webUrl: "https://github.com/" + repo.full_name }
+}
+
+export async function publicProject(path: string) {
+  const repo = await githubGet<PublicRepo>("https://api.github.com/repos/" + path)
+  return repo.private || repo.archived ? null : repository(repo)
+}
+
 export async function publicProjects(owner: string): Promise<Repository[]> {
   if (!/^[a-z0-9-]+$/i.test(owner)) throw new Error("Некорректное имя пользователя GitHub")
   const projects = new Map<number, Repository>()
   for (let page = 1; ; page++) {
     const url = "https://api.github.com/users/" + owner + "/repos?per_page=100&type=owner&page=" + page
-    const batch = await repositoryPage(url)
+    const batch = await githubGet<PublicRepo[]>(url)
     for (const repo of batch) {
       if (repo.private || repo.archived) continue
-      projects.set(repo.id, { id: repo.id, fullName: repo.full_name, defaultBranch: repo.default_branch,
-        webUrl: "https://github.com/" + repo.full_name })
+      projects.set(repo.id, repository(repo))
     }
     if (batch.length < 100) break
   }

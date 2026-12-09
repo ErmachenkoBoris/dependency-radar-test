@@ -3,6 +3,7 @@ import { Hit, Result } from "../scan/scan"
 export interface Entry { hit: Hit; result: Result }
 export interface PackageReport {
   name: string
+  found: Set<number>
   majors: Map<number, Set<number>>
   entries: Entry[]
   unknown: Set<number>
@@ -12,7 +13,7 @@ export interface PackageReport {
 
 export function aggregate(names: string[], results: Result[]) {
   const packages = names.map((name): PackageReport => ({
-    name, majors: new Map(), entries: [], unknown: new Set(), peers: new Set(), absent: 0
+    name, found: new Set(), majors: new Map(), entries: [], unknown: new Set(), peers: new Set(), absent: 0
   }))
   const byName = new Map(packages.map(p => [p.name, p]))
   for (const result of results) {
@@ -21,6 +22,7 @@ export function aggregate(names: string[], results: Result[]) {
     for (const hit of result.hits) {
       const pkg = byName.get(hit.name)!
       declared.add(hit.name)
+      pkg.found.add(id)
       pkg.entries.push({ result, hit })
       if (hit.section === "peerDependencies") {
         pkg.peers.add(id)
@@ -36,5 +38,5 @@ export function aggregate(names: string[], results: Result[]) {
       for (const pkg of packages) if (!declared.has(pkg.name)) pkg.absent++
     }
   }
-  return packages
+  return packages.sort((a, b) => b.found.size - a.found.size || a.name.localeCompare(b.name, "en"))
 }
