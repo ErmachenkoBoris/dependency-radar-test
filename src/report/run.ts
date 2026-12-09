@@ -1,3 +1,4 @@
+import { versionExample } from "./version-example"
 import { minimumPeerVersion } from "./peer-version"
 import { Result } from "../scan/scan"
 import { PackageReport } from "./aggregate"
@@ -74,6 +75,11 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
       }
       lines.push("", "Проектов, где хотя бы одна запись в `package.json` не указывает на конкретный мажор, — **" +
         pkg.unknown.size + "**." + (pkg.majors.size ? " Из них уже учтено в таблице по другим записям — **" + counted.size + "**." : ""))
+      const projectId = counted.values().next().value
+      if (projectId !== undefined) {
+        const example = versionExample(pkg, projectId)
+        if (example) lines.push("", example)
+      }
     }
     if (pkg.peerOnlyCount) {
       lines.push("", "#### Только в `peerDependencies`", "",
