@@ -32,6 +32,8 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
   const partial = results.filter(r => r.errors.length).length
   const lines = [
     "# Версии зависимостей в проектах", "",
+    "Отчёт показывает, в скольких проектах объявлена каждая выбранная зависимость и какие мажоры указаны в `package.json`. " +
+    "По нему можно сравнить версии одной зависимости в разных проектах.", "",
     "## Параметры запуска", "",
     "| Параметр | Значение |", "|---|---|",
     "| Группы и подгруппы | " + labels(run.scope.groups) + " |",
@@ -65,7 +67,14 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
     } else {
       lines.push("Однозначных мажоров в основных секциях не найдено.")
     }
-    if (pkg.unknown.size) lines.push("", "Проектов с неоднозначной версией в основных секциях: " + pkg.unknown.size + ".")
+    if (pkg.unknown.size) {
+      const counted = new Set<number>()
+      for (const ids of pkg.majors.values()) {
+        for (const id of ids) if (pkg.unknown.has(id)) counted.add(id)
+      }
+      lines.push("", "Проектов, где хотя бы одна запись в `package.json` не указывает на конкретный мажор, — **" +
+        pkg.unknown.size + "**." + (pkg.majors.size ? " Из них уже учтено в таблице по другим записям — **" + counted.size + "**." : ""))
+    }
     if (pkg.peerOnlyCount) {
       lines.push("", "#### Только в `peerDependencies`", "",
         "Проектов с зависимостью — **" + pkg.found.size + "**. Из них **" + pkg.peerOnlyCount +
