@@ -1,28 +1,39 @@
-import { minVersion, Range, satisfies } from "semver"
+import { Range } from "semver"
 
-// Each OR branch must permit the same single major. Within an AND branch,
-// a larger stable major must include its first stable version. Prerelease
-// exceptions can only be introduced by explicit prerelease comparators.
+// Within an AND clause, the first admitted version and each possible major
+// transition occur at a comparator boundary or its immediate successor.
+export function boundaryVersions(clause: Range["set"][number]) {
+  const candidates = new Set(["0.0.0", "1.0.0"])
+  for (const comparator of clause) {
+    if (!comparator.value) continue // The wildcard has no version.
+    const v = comparator.semver
+    const base = v.major + "." + v.minor + "." + v.patch
+    candidates.add(v.version)
+    candidates.add(base)
+    if (v.major < Number.MAX_SAFE_INTEGER) candidates.add((v.major + 1) + ".0.0")
+    if (comparator.operator === ">") {
+      if (v.prerelease.length) candidates.add(v.version + ".0")
+      else if (v.patch < Number.MAX_SAFE_INTEGER) candidates.add(v.major + "." + v.minor + "." + (v.patch + 1))
+      else if (v.minor < Number.MAX_SAFE_INTEGER) candidates.add(v.major + "." + (v.minor + 1) + ".0")
+    }
+    if (v.prerelease.length) candidates.add(base + "-0")
+  }
+  return candidates
+}
+
 export function singleMajor(spec: string): number | null {
-  // Bound input passed to the pinned legacy semver parser. Longer declarations
-  // remain visible verbatim in the detailed report.
   if (spec.length > 256 || !spec.trim()) return null
   try {
-    const majors = new Set<number>()
-    for (const comparators of new Range(spec).set) {
-      const clause = comparators.map(c => c.value).join(" ")
-      const min = minVersion(clause)
-      if (!min || !satisfies(min.version, clause)) continue
-      majors.add(min.major)
-      if (majors.size > 1 || satisfies((min.major + 1) + ".0.0", clause)) return null
-      for (const { semver: ver } of comparators) {
-        if (ver.prerelease?.length && ver.major > min.major) {
-          const base = ver.version.split("-")[0]
-          if ([base + "-0", ver.version, ver.version + ".0"].some(v => satisfies(v, clause))) return null
-        }
-      }
+    const range = new Range(spec)
+
+    let major: number | null = null
+    for (const candidate of new Set(range.set.flatMap(clause => [...boundaryVersions(clause)]))) {
+      if (candidate.length > 256 || !range.test(candidate)) continue
+      const current = Number(candidate.split(".", 1)[0])
+      if (major !== null && major !== current) return null
+      major = current
     }
-    return majors.size === 1 ? [...majors][0] : null
+    return major
   } catch {
     return null
   }

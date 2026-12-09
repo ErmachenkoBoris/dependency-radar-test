@@ -15,9 +15,10 @@ declare module "node:crypto" {
   }
 }
 declare module "semver" {
-  interface Version { version: string; major: number; prerelease: unknown[] }
+  interface Version { version: string; major: number; minor: number; patch: number; prerelease: unknown[] }
   export class Range {
     constructor(spec: string)
+    test(version: string): boolean
     set: { value: string; operator: string; semver: Version }[][]
   }
   export function compare(a: string, b: string): number

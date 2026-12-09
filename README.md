@@ -1,8 +1,10 @@
 # Dependency Radar для GitHub
 
-[История прогонов](https://github.com/ErmachenkoBoris/dependency-radar-test/wiki/Radar-Runs) · [Запустить сканирование](https://github.com/ErmachenkoBoris/dependency-radar-test/actions/workflows/dependency-radar-dry-run.yml)
+[▶ Открыть запуск с параметрами по умолчанию](https://github.com/ErmachenkoBoris/dependency-radar-test/actions/workflows/dependency-radar-dry-run.yml)
 
-В **Run workflow** заполните списки через запятую. В `owner` укажите публичные аккаунты или организации, в `projects` — отдельные пути вида `owner/repo`. Можно заполнить оба поля. Если оба пусты, радар возьмёт владельца текущего репозитория. `exclude_owners` и `exclude_projects` имеют приоритет. В `dependencies` укажите точные npm-имена, например `axios,@angular/core,typescript`.
+Откройте **Run workflow**. По умолчанию радар проверит публичные активные репозитории владельца и зависимости `@angular/core,typescript,react`. Параметры можно поменять перед запуском. [История прогонов](https://github.com/ErmachenkoBoris/dependency-radar-test/wiki/Radar-Runs)
+
+Заполняйте списки через запятую. В `owner` укажите публичные аккаунты или организации, в `projects` — отдельные пути вида `owner/repo`. Можно заполнить оба поля. Если оба пусты, радар возьмёт владельца текущего репозитория. `exclude_owners` и `exclude_projects` имеют приоритет. В `dependencies` укажите точные npm-имена, например `axios,@angular/core,typescript`.
 
 Публичные активные репозитории проверяются один раз по ID. В отчёте видны параметры, доля проектов с каждым пакетом и распределение мажоров среди проектов с этим пакетом. Для проектов, где пакет объявлен исключительно в `peerDependencies`, выводится отдельная таблица требований совместимости. Доля в ней считается среди полностью проверенных проектов с таким объявлением. Списки отсортированы по убыванию доли. Ссылки на проекты и манифесты находятся в артефакте запуска (14 дней).
 

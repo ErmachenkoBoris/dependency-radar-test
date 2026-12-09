@@ -32,17 +32,17 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
   const total = results.length
   const partial = results.filter(r => r.errors.length).length
   const lines = [
-    "# Версии зависимостей в проектах", "",
+    "# 🔎 Версии зависимостей в проектах", "",
     "Отчёт показывает, в скольких проектах объявлена каждая выбранная зависимость и какие мажоры указаны в `package.json`. " +
     "По нему можно сравнить версии одной зависимости в разных проектах.", "",
-    "## Параметры запуска", "",
+    "## ⚙️ Параметры запуска", "",
     "| Параметр | Значение |", "|---|---|",
     "| Группы и подгруппы | " + labels(run.scope.groups) + " |",
     "| Отдельные проекты | " + labels(run.scope.projects) + " |",
     "| Исключённые группы | " + labels(run.scope.excludedGroups) + " |",
     "| Исключённые проекты | " + labels(run.scope.excludedProjects) + " |",
     "| Искомые зависимости | " + labels(run.dependencies) + " |", "",
-    "## Сколько проектов используют каждую зависимость", "",
+    "## 📊 Сколько проектов используют каждую зависимость", "",
     "Всего проектов — **" + total + "**.", "",
     "| Зависимость | Проектов с зависимостью | Доля от всех выбранных (из " + total + ") |", "|---|---:|---:|"
   ]
@@ -51,7 +51,7 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
   }
   if (!total) lines.push("", "После применения фильтров доступных активных проектов нет.")
   if (partial) lines.push("", "**Неполные данные.** Ошибки чтения в " + partial + " из " + total + " проектов. Учтены только прочитанные объявления.")
-  lines.push("", "## Распределение по мажорам", "",
+  lines.push("", "## 🧩 Распределение по мажорам", "",
     "Доля мажора считается среди всех проектов, где найдена зависимость в любой секции, включая `peerDependencies`. Мажор берётся из `dependencies`, " +
     "`devDependencies` или `optionalDependencies`. В монорепозитории могут встретиться сразу несколько мажоров.")
   for (const pkg of packages) {
@@ -82,7 +82,7 @@ export function runSummary(run: RunInfo, results: Result[], packages: PackageRep
       }
     }
     if (pkg.peerOnlyCount) {
-      lines.push("", "#### Только в `peerDependencies`", "",
+      lines.push("", "#### 🤝 Только в `peerDependencies`", "",
         "Проектов с зависимостью — **" + pkg.found.size + "**. Из них **" + pkg.peerOnlyCount +
         "** объявляют его исключительно как peer во всех манифестах. Учитываются полностью проверенные проекты.", "",
         "| Требование из package.json | Минимальная версия | Проектов с таким требованием | Доля среди проектов только с peer (из " + pkg.peerOnlyCount + ") |",
